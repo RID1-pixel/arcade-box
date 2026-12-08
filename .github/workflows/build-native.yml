@@ -1,1 +1,93 @@
+name: Build Android APK & Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install dependencies & build offline web bundle
+        run: |
+          npm install
+          npm run build
+      - name: Build installable Android APK with Capacitor
+        run: |
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          npx cap add android || true
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          mkdir -p ../release-out
+          cp app/build/outputs/apk/debug/app-debug.apk ../release-out/ArcadeBox-Android.apk
+      - name: Upload ArcadeBox APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArcadeBox-Android-APK
+          path: release-out/ArcadeBox-Android.apk
+
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies & build offline web bundle
+        run: |
+          npm install
+          npm run build
+      - name: Build Windows EXE Installer with Electron Builder
+        shell: bash
+        run: |
+          npm install --no-save electron electron-builder
+          npx electron-builder --win nsis --x64
+          mkdir -p release-out
+          EXE_FILE=$(ls release/*Setup*.exe release/*.exe 2>/dev/null | head -n 1)
+          cp "$EXE_FILE" release-out/ArcadeBox-Windows.exe
+      - name: Upload ArcadeBox Windows EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArcadeBox-Windows-EXE
+          path: release-out/ArcadeBox-Windows.exe
+
+  publish-release:
+    needs: [build-android-apk, build-windows-exe]
+    if: success()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download compiled installers
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+      - name: Publish public direct-download GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: Arcade Box by RID1 Labs — Official Installers
+          body: |
+            Official installable binaries for **Arcade Box by RID1 Labs**:
+            - **Android**: `ArcadeBox-Android.apk` (Offline games bundled + Online Multiplayer & Cloud Sync enabled)
+            - **Windows**: `ArcadeBox-Windows.exe` (Windows Installer with Offline bundle + Online Multiplayer & Cloud Sync)
+          make_latest: true
+          files: |
+            release-files/ArcadeBox-Android.apk
+            release-files/ArcadeBox-Windows.exe
 
