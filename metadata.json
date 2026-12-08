@@ -1,0 +1,6 @@
+{
+  "name": "ArcadeBox",
+  "description": "ArcadeBox by RID1 Labs — six original mini arcade games with offline play, progression, achievements, and local leaderboards.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": []
+}

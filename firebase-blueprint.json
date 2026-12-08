@@ -1,0 +1,168 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user profile and email isolation record for authenticated ArcadeBox players.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "avatarId": { "type": "string", "enum": ["fox", "knight", "bot", "pilot", "ghost", "owl", "wolf", "cat", "shark", "racer", "panda", "dragon", "cyborg", "nova", "volt", "samurai", "reaper", "phantom", "titan", "astra", "phoenix", "valkyrie", "inferno"] },
+        "xp": { "type": "number" },
+        "level": { "type": "number" },
+        "coins": { "type": "number" },
+        "coinsUpdatedAt": { "type": "number" },
+        "unlockedAvatars": { "type": "array", "items": { "type": "string" } },
+        "unlockedColors": { "type": "array", "items": { "type": "string" } },
+        "unlockedEmojis": { "type": "array", "items": { "type": "string" } },
+        "equippedEmojis": { "type": "array", "items": { "type": "string" } },
+        "accentColor": { "type": "string", "enum": ["electric-blue", "cyan-neon", "emerald-matrix", "violet-pulse", "crimson-turbo", "gold-championship"] },
+        "totalGamesPlayed": { "type": "number" },
+        "bestStreak": { "type": "number" },
+        "favoriteGameId": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "avatarId", "xp", "level", "totalGamesPlayed", "bestStreak", "createdAt", "updatedAt"]
+    },
+    "LeaderboardProfile": {
+      "title": "LeaderboardProfile",
+      "description": "Public player leaderboard entry without PII for Global XP rankings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "avatarId": { "type": "string", "enum": ["fox", "knight", "bot", "pilot", "ghost", "owl", "wolf", "cat", "shark", "racer", "panda", "dragon", "cyborg", "nova", "volt", "samurai", "reaper", "phantom", "titan", "astra", "phoenix", "valkyrie", "inferno"] },
+        "xp": { "type": "number" },
+        "level": { "type": "number" },
+        "totalGamesPlayed": { "type": "number" },
+        "bestStreak": { "type": "number" },
+        "favoriteGameId": { "type": "string", "maxLength": 32 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "avatarId", "xp", "level", "totalGamesPlayed", "bestStreak", "updatedAt"]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Public per-game personal best record for Global Game Leaderboards.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "avatarId": { "type": "string", "enum": ["fox", "knight", "bot", "pilot", "ghost", "owl", "wolf", "cat", "shark", "racer", "panda", "dragon", "cyborg", "nova", "volt", "samurai", "reaper", "phantom", "titan", "astra", "phoenix", "valkyrie", "inferno"] },
+        "gameId": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "highScore": { "type": "number" },
+        "gamesPlayed": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "avatarId", "gameId", "highScore", "updatedAt"]
+    },
+    "LobbyRoom": {
+      "title": "LobbyRoom",
+      "description": "Online 1v1 multiplayer match lobby room with optional salted SHA-256 room password protection, tournament voting, animated emoji reactions, WebRTC live feed signaling, and live state sync.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "roomName": { "type": "string", "minLength": 1, "maxLength": 28 },
+        "hostUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "hostName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "hostAvatar": { "type": "string", "enum": ["fox", "knight", "bot", "pilot", "ghost", "owl", "wolf", "cat", "shark", "racer", "panda", "dragon", "cyborg", "nova", "volt", "samurai", "reaper", "phantom", "titan", "astra", "phoenix", "valkyrie", "inferno"] },
+        "guestUid": { "type": "string", "maxLength": 128 },
+        "guestName": { "type": "string", "maxLength": 24 },
+        "guestAvatar": { "type": "string", "maxLength": 16 },
+        "passwordProtected": { "type": "boolean" },
+        "passwordHash": { "type": "string", "maxLength": 64 },
+        "lobbyType": { "type": "string", "enum": ["single", "tournament"] },
+        "tourneyLength": { "type": "number" },
+        "gameId": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "difficult", "terrible"] },
+        "hostPicks": { "type": "array", "items": { "type": "string" } },
+        "guestPicks": { "type": "array", "items": { "type": "string" } },
+        "tourneyQueue": { "type": "array", "items": { "type": "string" } },
+        "tourneyIndex": { "type": "number" },
+        "hostWins": { "type": "number" },
+        "guestWins": { "type": "number" },
+        "hostLive": { "type": "object" },
+        "guestLive": { "type": "object" },
+        "hostReaction": { "type": "object" },
+        "guestReaction": { "type": "object" },
+        "hostRtcSignal": { "type": "string", "maxLength": 3200 },
+        "guestRtcSignal": { "type": "string", "maxLength": 3200 },
+        "status": { "type": "string", "enum": ["waiting", "playing", "finished"] },
+        "hostScore": { "type": "number" },
+        "guestScore": { "type": "number" },
+        "hostFinished": { "type": "boolean" },
+        "guestFinished": { "type": "boolean" },
+        "hostReady": { "type": "boolean" },
+        "guestReady": { "type": "boolean" },
+        "matchRound": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomId", "roomName", "hostUid", "hostName", "hostAvatar",
+        "guestUid", "guestName", "guestAvatar", "passwordProtected", "passwordHash",
+        "lobbyType", "tourneyLength", "gameId", "difficulty", "status", "hostScore", "guestScore",
+        "hostFinished", "guestFinished", "hostReady", "guestReady", "matchRound",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "HotspotSignal": {
+      "title": "HotspotSignal",
+      "description": "Ephemeral 9-character alphanumeric WebRTC signaling relay document for cross-device Wi-Fi Hotspot pairing.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string", "minLength": 9, "maxLength": 9, "pattern": "^[A-Z0-9]{9}$" },
+        "hostUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "offerCode": { "type": "string", "minLength": 20, "maxLength": 3200 },
+        "answerCode": { "type": "string", "maxLength": 3200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "hostUid", "offerCode", "answerCode", "createdAt", "updatedAt"]
+    },
+    "FeedbackEntry": {
+      "title": "FeedbackEntry",
+      "description": "Player feedback submitted from the Home screen targeting ridjobs69@gmail.com.",
+      "type": "object",
+      "properties": {
+        "feedbackId": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "targetEmail": { "type": "string", "enum": ["ridjobs69@gmail.com"] },
+        "category": { "type": "string", "enum": ["general", "gameplay", "bug", "idea"] },
+        "rating": { "type": "number" },
+        "message": { "type": "string", "minLength": 3, "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["feedbackId", "uid", "authorName", "targetEmail", "category", "rating", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-only private user account document storing email and private sync state."
+    },
+    "/leaderboard_profiles/{uid}": {
+      "schema": { "$ref": "#/entities/LeaderboardProfile" },
+      "description": "Public global XP leaderboard profiles keyed by Firebase Auth UID."
+    },
+    "/game_scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/GameScore" },
+      "description": "Public per-game high scores keyed as {uid}_{gameId}."
+    },
+    "/lobby_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/LobbyRoom" },
+      "description": "Online multiplayer lobby rooms supporting room discovery, salted password hashes, reactions, live RTC signaling, and 1v1 score sync."
+    },
+    "/hotspot_signals/{roomId}": {
+      "schema": { "$ref": "#/entities/HotspotSignal" },
+      "description": "Ephemeral 9-character alphanumeric Hotspot pairing relay keyed by 9-character code."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackEntry" },
+      "description": "Player feedback messages routed to ridjobs69@gmail.com."
+    }
+  }
+}

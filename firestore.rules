@@ -1,0 +1,537 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidAvatar(avatarId) {
+      return avatarId in [
+        'fox', 'knight', 'bot', 'pilot', 'ghost',
+        'owl', 'wolf', 'cat', 'shark', 'racer', 'panda',
+        'dragon', 'cyborg', 'nova', 'volt', 'samurai', 'reaper',
+        'phantom', 'titan', 'astra', 'phoenix', 'valkyrie', 'inferno'
+      ];
+    }
+
+    function isCoreGameIdA(gameId) {
+      return gameId in [
+        'blockdrop', 'snakerush', 'brickbreaker', 'memoryflip', 'quicktap', 'numbermerge',
+        'pistolhero', 'skyflap', 'goalrush', 'tictactoe', 'bubblepop', 'skyhop',
+        'molewhack', 'meteordodge', 'patternpulse', 'penaltypro', 'freekick', 'tennisace',
+        'minigolf', 'mazerunner', 'basketball', 'airhockey', 'bowling', 'boxing', 'fruitdash'
+      ];
+    }
+
+    function isCoreGameIdB(gameId) {
+      return gameId in [
+        'carrush', 'colorring', 'worddash', 'mathblitz', 'stacktower',
+        'galaxystrike', 'neonpinball', 'mazechomp', 'cyberdash', 'tankduel',
+        'asteroidblast', 'archerypro', 'dartsmaster', 'gemswap', 'beatdrop',
+        'relicraider', 'shadowcrypt', 'skyislands', 'lavatemple', 'piratecove',
+        'frostcavern', 'junglerun', 'cybervault', 'desertruins', 'deepabyss'
+      ];
+    }
+
+    function isExtendedGameIdA(gameId) {
+      return gameId in [
+        'starodyssey', 'dragonkeep', 'laservanguard', 'mecharena', 'botswarm',
+        'turboblaster', 'neonsniper', 'orbitdefense', 'dronestrike', 'plasmasiege',
+        'cosmicraid', 'hypertrack', 'lavaleap', 'pulseglider', 'railgrinder',
+        'neonsurfer', 'windwalker', 'gravityflip', 'rocketdrift', 'gemcascade'
+      ];
+    }
+
+    function isExtendedGameIdB(gameId) {
+      return gameId in [
+        'tileslider', 'hexconnect', 'codebreaker', 'pipeflow', 'memorymatrix',
+        'sudokusprint', 'runematch', 'speedsprint', 'homerunderby', 'volleysmash',
+        'pingpongpro', 'slamdunkpro', 'curvemaster', 'badmintonblitz', 'laserdodger',
+        'flashcatch', 'rhythmpulse', 'targetblitz', 'colorsprint', 'reactionduel'
+      ];
+    }
+
+    function isValidGameId(gameId) {
+      return isCoreGameIdA(gameId)
+        || isCoreGameIdB(gameId)
+        || isExtendedGameIdA(gameId)
+        || isExtendedGameIdB(gameId);
+    }
+
+    function isValidAccentColor(colorId) {
+      return colorId in [
+        'electric-blue', 'cyan-neon', 'emerald-matrix',
+        'violet-pulse', 'crimson-turbo', 'gold-championship'
+      ];
+    }
+
+    function isValidEmojiList(emojis) {
+      return emojis is list
+        && emojis.size() >= 1
+        && emojis.size() <= 17
+        && emojis.hasOnly([
+          'happy', 'rofl', 'gg', 'angry', 'tear',
+          'fire', 'cool', 'party', 'bolt', 'bullseye',
+          'flex', 'ice', 'mindblown', 'skull', 'rocket', 'crown', 'trophy'
+        ]);
+    }
+
+    function isValidEquippedEmojis(emojis) {
+      return emojis is list
+        && emojis.size() >= 1
+        && emojis.size() <= 5
+        && emojis.hasOnly([
+          'happy', 'rofl', 'gg', 'angry', 'tear',
+          'fire', 'cool', 'party', 'bolt', 'bullseye',
+          'flex', 'ice', 'mindblown', 'skull', 'rocket', 'crown', 'trophy'
+        ]);
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'avatarId', 'xp', 'level', 'totalGamesPlayed', 'bestStreak', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'avatarId', 'xp', 'level',
+          'coins', 'coinsUpdatedAt', 'unlockedAvatars', 'unlockedColors', 'unlockedEmojis', 'equippedEmojis', 'accentColor',
+          'totalGamesPlayed', 'bestStreak', 'favoriteGameId', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == request.auth.uid
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 24
+        && isValidAvatar(data.avatarId)
+        && data.xp is number && data.xp >= 0 && data.xp <= 10000000
+        && data.level is number && data.level >= 1 && data.level <= 500
+        && (!('coins' in data) || (data.coins is number && data.coins >= 0 && data.coins <= 10000000))
+        && (!('coinsUpdatedAt' in data) || (data.coinsUpdatedAt is number && data.coinsUpdatedAt >= 0 && data.coinsUpdatedAt <= 9999999999999))
+        && (!('unlockedAvatars' in data) || (
+          data.unlockedAvatars is list
+          && data.unlockedAvatars.size() >= 1
+          && data.unlockedAvatars.size() <= 23
+          && data.unlockedAvatars.hasOnly([
+            'fox', 'knight', 'bot', 'pilot', 'ghost',
+            'owl', 'wolf', 'cat', 'shark', 'racer', 'panda',
+            'dragon', 'cyborg', 'nova', 'volt', 'samurai', 'reaper',
+            'phantom', 'titan', 'astra', 'phoenix', 'valkyrie', 'inferno'
+          ])
+        ))
+        && (!('unlockedColors' in data) || (
+          data.unlockedColors is list
+          && data.unlockedColors.size() >= 1
+          && data.unlockedColors.size() <= 6
+          && data.unlockedColors.hasOnly([
+            'electric-blue', 'cyan-neon', 'emerald-matrix',
+            'violet-pulse', 'crimson-turbo', 'gold-championship'
+          ])
+        ))
+        && (!('unlockedEmojis' in data) || isValidEmojiList(data.unlockedEmojis))
+        && (!('equippedEmojis' in data) || isValidEquippedEmojis(data.equippedEmojis))
+        && (!('accentColor' in data) || isValidAccentColor(data.accentColor))
+        && data.totalGamesPlayed is number && data.totalGamesPlayed >= 0 && data.totalGamesPlayed <= 1000000
+        && data.bestStreak is number && data.bestStreak >= 0 && data.bestStreak <= 10000
+        && (!('favoriteGameId' in data) || data.favoriteGameId == 'none' || isValidGameId(data.favoriteGameId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'avatarId', 'xp', 'level', 'totalGamesPlayed', 'bestStreak', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'avatarId', 'xp', 'level', 'totalGamesPlayed', 'bestStreak', 'favoriteGameId', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 24
+        && isValidAvatar(data.avatarId)
+        && data.xp is number && data.xp >= 0 && data.xp <= 10000000
+        && data.level is number && data.level >= 1 && data.level <= 500
+        && data.totalGamesPlayed is number && data.totalGamesPlayed >= 0 && data.totalGamesPlayed <= 1000000
+        && data.bestStreak is number && data.bestStreak >= 0 && data.bestStreak <= 10000
+        && (!('favoriteGameId' in data) || data.favoriteGameId == 'none' || isValidGameId(data.favoriteGameId))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGameScore(data, scoreId) {
+      return data.keys().hasAll(['uid', 'displayName', 'avatarId', 'gameId', 'highScore', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'avatarId', 'gameId', 'highScore', 'gamesPlayed', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 24
+        && isValidAvatar(data.avatarId)
+        && isValidGameId(data.gameId)
+        && scoreId == data.uid + '_' + data.gameId
+        && data.highScore is number && data.highScore >= 0 && data.highScore <= 10000000
+        && (!('gamesPlayed' in data) || (data.gamesPlayed is number && data.gamesPlayed >= 0 && data.gamesPlayed <= 1000000))
+        && data.updatedAt is timestamp;
+    }
+
+    // Private User Account (PII isolated)
+    match /users/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUserAccount(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUserAccount(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'displayName', 'avatarId', 'xp', 'level',
+          'coins', 'coinsUpdatedAt', 'unlockedAvatars', 'unlockedColors', 'unlockedEmojis', 'equippedEmojis', 'accentColor',
+          'totalGamesPlayed', 'bestStreak', 'favoriteGameId', 'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && isOwner(uid);
+    }
+
+    // Public Global XP Leaderboard (no PII)
+    match /leaderboard_profiles/{uid} {
+      allow get: if isValidId(uid) && (resource == null || existing().xp >= 0);
+      allow list: if resource.data.xp >= 0;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidLeaderboardProfile(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isOwner(uid)
+        && isValidLeaderboardProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarId', 'xp', 'level', 'totalGamesPlayed', 'bestStreak', 'favoriteGameId', 'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && isOwner(uid);
+    }
+
+    // Public Per-Game High Scores (no PII)
+    match /game_scores/{scoreId} {
+      allow get: if isValidId(scoreId) && (resource == null || existing().highScore >= 0);
+      allow list: if isValidGameId(resource.data.gameId)
+        || resource.data.highScore >= 0
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(scoreId)
+        && isSignedIn()
+        && isValidGameScore(incoming(), scoreId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(scoreId)
+        && isSignedIn()
+        && isValidGameScore(incoming(), scoreId)
+        && incoming().uid == existing().uid
+        && incoming().gameId == existing().gameId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarId', 'highScore', 'gamesPlayed', 'updatedAt'
+        ]);
+      allow delete: if isValidId(scoreId) && isSignedIn() && existing().uid == request.auth.uid;
+    }
+
+    function isLobbyGameId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 32 && id.matches('^[a-z0-9]+$');
+    }
+
+    function isValidLiveMap(m) {
+      return m == null || (
+        m is map
+        && m.size() <= 9
+        && m.keys().hasOnly(['x', 'y', 'x2', 'y2', 'bx', 'by', 'p', 's', 't'])
+        && (!('x' in m) || (m.x is number && m.x >= -2000 && m.x <= 100000))
+        && (!('y' in m) || (m.y is number && m.y >= -2000 && m.y <= 100000))
+        && (!('x2' in m) || (m.x2 is number && m.x2 >= -2000 && m.x2 <= 100000))
+        && (!('y2' in m) || (m.y2 is number && m.y2 >= -2000 && m.y2 <= 100000))
+        && (!('bx' in m) || (m.bx is number && m.bx >= -2000 && m.bx <= 100000))
+        && (!('by' in m) || (m.by is number && m.by >= -2000 && m.by <= 100000))
+        && (!('p' in m) || (m.p is number && m.p >= -5000 && m.p <= 100000))
+        && (!('s' in m) || (m.s is number && m.s >= -5000 && m.s <= 100000))
+        && (!('t' in m) || (m.t is number && m.t >= 0 && m.t <= 9999999))
+      );
+    }
+
+    function isValidReactionMap(m) {
+      return m == null || (
+        m is map
+        && m.keys().hasAll(['id', 'seq'])
+        && m.keys().hasOnly(['id', 'seq'])
+        && m.id in [
+          'happy', 'rofl', 'gg', 'angry', 'tear',
+          'fire', 'cool', 'party', 'bolt', 'bullseye',
+          'flex', 'ice', 'mindblown', 'skull', 'rocket', 'crown', 'trophy'
+        ]
+        && m.seq is number && m.seq >= 0 && m.seq <= 9999999
+      );
+    }
+
+    function isValidLobbyRoom(data, roomId) {
+      return data.keys().hasAll([
+          'roomId', 'roomName', 'hostUid', 'hostName', 'hostAvatar',
+          'guestUid', 'guestName', 'guestAvatar', 'passwordProtected', 'passwordHash',
+          'lobbyType', 'tourneyLength', 'gameId', 'difficulty',
+          'status', 'hostScore', 'guestScore',
+          'hostFinished', 'guestFinished', 'hostReady', 'guestReady', 'matchRound',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'roomId', 'roomName', 'hostUid', 'hostName', 'hostAvatar',
+          'guestUid', 'guestName', 'guestAvatar', 'passwordProtected', 'passwordHash',
+          'lobbyType', 'tourneyLength', 'gameId', 'difficulty',
+          'hostPicks', 'guestPicks', 'tourneyQueue', 'tourneyIndex', 'hostWins', 'guestWins',
+          'hostLive', 'guestLive',
+          'hostReaction', 'guestReaction', 'hostRtcSignal', 'guestRtcSignal',
+          'status', 'hostScore', 'guestScore',
+          'hostFinished', 'guestFinished', 'hostReady', 'guestReady', 'matchRound',
+          'createdAt', 'updatedAt'
+        ])
+        && data.roomId is string && data.roomId == roomId && data.roomId.size() >= 4 && data.roomId.size() <= 16 && data.roomId.matches('^[A-Z0-9]+$')
+        && data.roomName is string && data.roomName.size() >= 1 && data.roomName.size() <= 28
+        && data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 24
+        && isValidAvatar(data.hostAvatar)
+        && data.guestUid is string && data.guestUid.size() <= 128
+        && data.guestName is string && data.guestName.size() <= 24
+        && data.guestAvatar is string && data.guestAvatar.size() <= 16
+        && (
+          (data.guestUid == '' && data.guestName == '' && data.guestAvatar == '')
+          || (data.guestUid != '' && data.guestName.size() >= 1 && isValidAvatar(data.guestAvatar))
+        )
+        && data.passwordProtected is bool
+        && data.passwordHash is string && data.passwordHash.size() <= 64
+        && (
+          (data.passwordProtected == false && data.passwordHash == '')
+          || (data.passwordProtected == true && data.passwordHash.size() == 64 && data.passwordHash.matches('^[a-f0-9]+$'))
+        )
+        && data.lobbyType in ['single', 'tournament']
+        && data.tourneyLength is number && data.tourneyLength in [5, 7, 9]
+        && isLobbyGameId(data.gameId)
+        && data.difficulty in ['easy', 'medium', 'difficult', 'terrible']
+        && (!('hostPicks' in data) || (data.hostPicks is list && data.hostPicks.size() <= 5))
+        && (!('guestPicks' in data) || (data.guestPicks is list && data.guestPicks.size() <= 4))
+        && (!('tourneyQueue' in data) || (data.tourneyQueue is list && data.tourneyQueue.size() <= 9))
+        && (!('tourneyIndex' in data) || (data.tourneyIndex is number && data.tourneyIndex >= 0 && data.tourneyIndex <= 8))
+        && (!('hostWins' in data) || (data.hostWins is number && data.hostWins >= 0 && data.hostWins <= 9))
+        && (!('guestWins' in data) || (data.guestWins is number && data.guestWins >= 0 && data.guestWins <= 9))
+        && (!('hostLive' in data) || isValidLiveMap(data.hostLive))
+        && (!('guestLive' in data) || isValidLiveMap(data.guestLive))
+        && (!('hostReaction' in data) || isValidReactionMap(data.hostReaction))
+        && (!('guestReaction' in data) || isValidReactionMap(data.guestReaction))
+        && (!('hostRtcSignal' in data) || (data.hostRtcSignal is string && data.hostRtcSignal.size() <= 3200))
+        && (!('guestRtcSignal' in data) || (data.guestRtcSignal is string && data.guestRtcSignal.size() <= 3200))
+        && data.status in ['waiting', 'playing', 'finished']
+        && data.hostScore is number && data.hostScore >= 0 && data.hostScore <= 10000000
+        && data.guestScore is number && data.guestScore >= 0 && data.guestScore <= 10000000
+        && data.hostFinished is bool
+        && data.guestFinished is bool
+        && data.hostReady is bool
+        && data.guestReady is bool
+        && data.matchRound is number && data.matchRound >= 1 && data.matchRound <= 999
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Online Multiplayer Lobby Rooms (Level 5+ players, no PII)
+    match /lobby_rooms/{roomId} {
+      allow get: if isValidId(roomId) && isAuthenticated();
+      allow list: if isAuthenticated() && resource.data.status == 'waiting';
+      allow create: if isValidId(roomId)
+        && isSignedIn()
+        && isValidLobbyRoom(incoming(), roomId)
+        && incoming().hostUid == request.auth.uid
+        && incoming().guestUid == ''
+        && incoming().status == 'waiting'
+        && incoming().hostScore == 0
+        && incoming().guestScore == 0
+        && incoming().hostFinished == false
+        && incoming().guestFinished == false
+        && incoming().matchRound == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(roomId)
+        && isSignedIn()
+        && isValidLobbyRoom(incoming(), roomId)
+        && incoming().roomId == existing().roomId
+        && incoming().hostUid == existing().hostUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Guest joining an open waiting room
+          (
+            existing().guestUid == ''
+            && existing().status == 'waiting'
+            && incoming().guestUid == request.auth.uid
+            && request.auth.uid != existing().hostUid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'guestUid', 'guestName', 'guestAvatar', 'guestReady', 'guestPicks', 'updatedAt'
+            ])
+          )
+          // Host configuring game/tournament, starting, advancing round, resetting, or kicking guest
+          || (
+            request.auth.uid == existing().hostUid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'roomName', 'lobbyType', 'tourneyLength', 'gameId', 'difficulty',
+              'hostPicks', 'guestPicks', 'tourneyQueue', 'tourneyIndex', 'hostWins', 'guestWins',
+              'hostLive', 'guestLive', 'hostReaction', 'guestReaction', 'hostRtcSignal', 'guestRtcSignal', 'status',
+              'hostReady', 'hostScore', 'guestScore', 'hostFinished', 'guestFinished',
+              'matchRound', 'guestUid', 'guestName', 'guestAvatar', 'guestReady', 'updatedAt'
+            ])
+            && (incoming().guestUid == existing().guestUid || incoming().guestUid == '')
+          )
+          // Guest toggling ready, submitting tournament picks, or leaving room
+          || (
+            request.auth.uid == existing().guestUid
+            && (
+              (
+                incoming().guestUid == existing().guestUid
+                && incoming().diff(existing()).affectedKeys().hasOnly(['guestPicks', 'guestReady', 'updatedAt'])
+              )
+              || (
+                incoming().guestUid == ''
+                && incoming().guestReady == false
+                && incoming().status == 'waiting'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'guestUid', 'guestName', 'guestAvatar', 'guestReady', 'guestPicks',
+                  'guestLive', 'hostLive', 'status', 'hostScore', 'guestScore',
+                  'hostFinished', 'guestFinished', 'tourneyIndex', 'hostWins',
+                  'guestWins', 'tourneyQueue', 'updatedAt'
+                ])
+              )
+            )
+          )
+          // Host reporting score / telemetry / finish
+          || (
+            request.auth.uid == existing().hostUid
+            && (
+              (existing().status == 'playing' && incoming().status in ['playing', 'finished'])
+              || (existing().status == 'finished' && incoming().status == 'finished')
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'hostScore', 'hostFinished', 'hostLive', 'status', 'updatedAt'
+            ])
+          )
+          // Guest reporting score / telemetry / finish
+          || (
+            request.auth.uid == existing().guestUid
+            && (
+              (existing().status == 'playing' && incoming().status in ['playing', 'finished'])
+              || (existing().status == 'finished' && incoming().status == 'finished')
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'guestScore', 'guestFinished', 'guestLive', 'status', 'updatedAt'
+            ])
+          )
+          // Host sending animated emoji reaction or WebRTC live feed signal
+          || (
+            request.auth.uid == existing().hostUid
+            && incoming().guestUid == existing().guestUid
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'hostReaction', 'hostRtcSignal', 'updatedAt'
+            ])
+          )
+          // Guest sending animated emoji reaction or WebRTC live feed signal
+          || (
+            request.auth.uid == existing().guestUid
+            && incoming().guestUid == existing().guestUid
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'guestReaction', 'guestRtcSignal', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(roomId) && isSignedIn() && existing().hostUid == request.auth.uid;
+    }
+
+    function isValidHotspotSignal(data, roomId) {
+      return data.keys().hasAll(['roomId', 'hostUid', 'offerCode', 'answerCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['roomId', 'hostUid', 'offerCode', 'answerCode', 'createdAt', 'updatedAt'])
+        && data.roomId is string
+        && data.roomId == roomId
+        && data.roomId.size() == 9
+        && data.roomId.matches('^[A-Z0-9]{9}$')
+        && data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128
+        && data.offerCode is string && data.offerCode.size() >= 20 && data.offerCode.size() <= 3200
+        && data.answerCode is string && data.answerCode.size() <= 3200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Ephemeral 9-character alphanumeric Wi-Fi Hotspot signaling relay
+    match /hotspot_signals/{roomId} {
+      allow get: if isValidId(roomId) && isSignedIn() && roomId.matches('^[A-Z0-9]{9}$');
+      allow list: if false;
+      allow create: if isValidId(roomId)
+        && isSignedIn()
+        && isValidHotspotSignal(incoming(), roomId)
+        && incoming().hostUid == request.auth.uid
+        && incoming().answerCode == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(roomId)
+        && isSignedIn()
+        && isValidHotspotSignal(incoming(), roomId)
+        && incoming().roomId == existing().roomId
+        && incoming().hostUid == existing().hostUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Host refreshing offer on re-arm
+          (
+            request.auth.uid == existing().hostUid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['offerCode', 'answerCode', 'updatedAt'])
+          )
+          // Challenger submitting WebRTC answer via 9-character alphanumeric code
+          || (
+            request.auth.uid != existing().hostUid
+            && existing().answerCode == ''
+            && incoming().answerCode.size() >= 20
+            && incoming().diff(existing()).affectedKeys().hasOnly(['answerCode', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(roomId) && isSignedIn() && existing().hostUid == request.auth.uid;
+    }
+
+    function isValidFeedback(data, feedbackId) {
+      return data.keys().hasAll(['feedbackId', 'uid', 'authorName', 'targetEmail', 'category', 'rating', 'message', 'createdAt'])
+        && data.keys().hasOnly(['feedbackId', 'uid', 'authorName', 'targetEmail', 'category', 'rating', 'message', 'createdAt'])
+        && data.feedbackId is string && data.feedbackId == feedbackId && data.feedbackId.size() >= 4 && data.feedbackId.size() <= 64
+        && data.uid is string && data.uid == request.auth.uid && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 24
+        && data.targetEmail == 'ridjobs69@gmail.com'
+        && data.category in ['general', 'gameplay', 'bug', 'idea']
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.message is string && data.message.size() >= 3 && data.message.size() <= 800
+        && data.createdAt is timestamp;
+    }
+
+    // Player Feedback submissions routed to ridjobs69@gmail.com
+    match /feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId) && isOwner(existing().uid);
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(feedbackId)
+        && isSignedIn()
+        && isValidFeedback(incoming(), feedbackId)
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

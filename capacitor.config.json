@@ -1,0 +1,20 @@
+{
+  "appId": "com.rid1labs.arcadebox",
+  "appName": "Arcade Box",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "accounts.google.com",
+      "*.google.com",
+      "*.googleapis.com",
+      "*.firebaseapp.com",
+      "*.web.app",
+      "*.firebaseio.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#060913"
+  }
+}
